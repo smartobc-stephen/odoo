@@ -1,10 +1,16 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-from odoo import api, fields, models, tools
+from odoo import _, api, fields, models, tools
+from odoo.exceptions import UserError
 
 
 class PosOrder(models.Model):
     _inherit = 'pos.order'
+
+    def _check_pos_payment_correction_eligible(self):
+        super()._check_pos_payment_correction_eligible()
+        if self.payment_ids.online_account_payment_id:
+            raise UserError(_("An order with an online accounting payment cannot be corrected."))
 
     online_payment_method_id = fields.Many2one('pos.payment.method', compute="_compute_online_payment_method_id")
     next_online_payment_amount = fields.Float(string='Next online payment amount to pay', digits=0, required=False)  # unlimited precision

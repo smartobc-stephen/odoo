@@ -514,6 +514,20 @@ class PosPaymentMethod(models.Model):
             lambda line: line.account_id == session_account,
         )
 
+    def _check_bank_payment_journal(self, amount, rounding):
+        if not self.journal_id.inbound_payment_method_line_ids:
+            raise ValidationError(_(
+                "Journal '%(journal_name)s' has no incoming payment method, so the payments of POS method '%(payment_method)s' cannot be recorded. Add a line with the 'Manual Payment' method in the journal's 'Incoming Payments' tab.",
+                journal_name=self.journal_id.name,
+                payment_method=self.name,
+            ))
+        if float_compare(amount, 0, precision_rounding=rounding) < 0 and not self.journal_id.outbound_payment_method_line_ids:
+            raise ValidationError(_(
+                "Journal '%(journal_name)s' has no outgoing payment method, so the payments of POS method '%(payment_method)s' cannot be recorded. Add a line with the 'Manual Payment' method in the journal's 'Outgoing Payments' tab.",
+                journal_name=self.journal_id.name,
+                payment_method=self.name,
+            ))
+
     def _create_bank_payment_line(self, session, amount, account=None, message=None, partner=None, foreign_currency=None, amount_currency=None):
         self.ensure_one()
         outstanding_account = self.outstanding_account_id
@@ -548,18 +562,7 @@ class PosPaymentMethod(models.Model):
                 'currency_id': foreign_currency,
                 'amount': abs(amount_currency),
             })
-        if not self.journal_id.inbound_payment_method_line_ids:
-            raise ValidationError(_(
-                "Journal '%(journal_name)s' has no incoming payment method, so the payments of POS method '%(payment_method)s' cannot be recorded. Add a line with the 'Manual Payment' method in the journal's 'Incoming Payments' tab.",
-                journal_name=self.journal_id.name,
-                payment_method=self.name,
-            ))
-        if float_compare(amount, 0, precision_rounding=rounding) < 0 and not self.journal_id.outbound_payment_method_line_ids:
-            raise ValidationError(_(
-                "Journal '%(journal_name)s' has no outgoing payment method, so the payments of POS method '%(payment_method)s' cannot be recorded. Add a line with the 'Manual Payment' method in the journal's 'Outgoing Payments' tab.",
-                journal_name=self.journal_id.name,
-                payment_method=self.name,
-            ))
+        self._check_bank_payment_journal(amount, rounding)
         account_payment = self.env['account.payment'].sudo().create(payment_vals)
 
         if float_compare(amount, 0, precision_rounding=rounding) < 0:

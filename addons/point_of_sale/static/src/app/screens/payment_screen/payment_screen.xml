@@ -116,6 +116,7 @@
 
     <t t-name="point_of_sale.PaymentScreenButtons">
         <div class="payment-buttons d-flex flex-column gap-1">
+            <button t-if="this.currentOrder.id and this.pos.canEditPayment(this.currentOrder)" class="btn btn-secondary btn-lg correct-payment" t-on-click="this.correctPayment">Correct Payment</button>
         <!-- To make Customer and Invoice button align on a single row -->
             <div class="d-flex gap-2 w-100">
                 <t t-set="hasOptionalButtons" t-value="this.optionalButtonValues"/>

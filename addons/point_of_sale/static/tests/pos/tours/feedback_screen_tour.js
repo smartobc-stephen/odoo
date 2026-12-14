@@ -12,6 +12,53 @@ import { registry } from "@web/core/registry";
 import { inLeftSide } from "@point_of_sale/../tests/pos/tours/utils/common";
 import { refresh } from "@point_of_sale/../tests/generic_helpers/utils";
 
+function correctPayment(method, customer) {
+    return [
+        { trigger: ".correct-payment", run: "click" },
+        { trigger: ".o_field_widget[name=payment_method_id] input", run: `edit ${method}` },
+        { trigger: `.o-autocomplete--dropdown-item:contains("${method}")`, run: "click" },
+        ...(customer ? [
+            { trigger: ".o_field_widget[name=partner_id] input", run: `edit ${customer}` },
+            { trigger: `.o-autocomplete--dropdown-item:contains("${customer}")`, run: "click" },
+        ] : []),
+        { trigger: ".o_field_widget[name=reason] textarea", run: "edit Correct tender" },
+        { trigger: "button[name=action_preview]", run: "click" },
+        { trigger: `.o_field_widget[name=preview]:contains("${method}")` },
+        { trigger: "button[name=action_confirm]", run: "click" },
+        { trigger: "body:not(:has(.modal))" },
+        {
+            trigger: `.payment-screen .paymentlines .payment-name:contains("${method}")`,
+            run() {
+                const order = posmodel.getOrder();
+                const payments = order.payment_ids.filter((payment) => !payment.is_change);
+                if (payments.length !== 1 || payments[0].payment_method_id.name !== method) {
+                    throw new Error(`The saved payment was not refreshed as ${method}`);
+                }
+            },
+        },
+    ];
+}
+
+registry.category("web_tour.tours").add("CorrectPaymentTour", {
+    steps: () => [
+        Chrome.startPoS(),
+        Dialog.confirm("Open Register"),
+        ProductScreen.addOrderline("Letter Tray", "1", "5"),
+        ProductScreen.clickPayButton(),
+        PaymentScreen.clickPaymentMethod("Bank"),
+        PaymentScreen.clickValidate(),
+        FeedbackScreen.isShown(),
+        { trigger: ".edit-order-payment", run: "click" },
+        correctPayment("Cash"),
+        correctPayment("Bank"),
+        correctPayment("Alternate clearing"),
+        correctPayment("Customer Account", "Partner Test 1"),
+        correctPayment("Cash"),
+        correctPayment("Customer Account"),
+        correctPayment("Bank"),
+    ].flat(),
+});
+
 registry.category("web_tour.tours").add("FeedbackScreenTour", {
     steps: () =>
         [

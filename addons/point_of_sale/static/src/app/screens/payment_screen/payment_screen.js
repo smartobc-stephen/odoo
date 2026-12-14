@@ -37,6 +37,7 @@ export class PaymentScreen extends Component {
         this.dialog = this.pos.dialog;
         this.addOwnedDialog = useOwnedDialogs();
         this.invoiceService = useService("account_move");
+        this.action = useService("action");
         this.notification = this.pos.notification;
         this.payment_methods_from_config = this.configPaymentMethods || [];
         this.numberBuffer = usePlugin(PosNumberBufferPlugin);
@@ -45,6 +46,16 @@ export class PaymentScreen extends Component {
 
         useRouterParamsChecker(this.constructor.name);
         onMounted(this.onMounted);
+    }
+
+    async correctPayment() {
+        const order = this.currentOrder;
+        await this.action.doAction("point_of_sale.action_pos_payment_correction", {
+            additionalContext: { default_order_id: order.id },
+            onClose: async () => {
+                await this.pos.data.loadServerOrders([["id", "=", order.id]]);
+            },
+        });
     }
 
     get isForcedToInvoice() {

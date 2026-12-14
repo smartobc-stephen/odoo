@@ -47,6 +47,11 @@ LINE_FIELDS = ['notice', 'product_id', 'qty', 'price_unit', 'discount', 'tax_ids
 class PosOrder(models.Model):
     _inherit = 'pos.order'
 
+    def _check_pos_payment_correction_eligible(self):
+        super()._check_pos_payment_correction_eligible()
+        if self.company_id._is_accounting_unalterable():
+            raise UserError(_("Payments cannot be corrected on an order subject to accounting inalterability."))
+
     l10n_fr_hash = fields.Char(string="Inalteralbility Hash", readonly=True, copy=False)
     l10n_fr_secure_sequence_number = fields.Integer(string="Inalteralbility No Gap Sequence #", readonly=True, copy=False)
     l10n_fr_string_to_hash = fields.Char(compute='_compute_string_to_hash', readonly=True, store=False)

@@ -669,6 +669,15 @@ class TestUi(TestPointOfSaleHttpCommon):
     def test_payment_screen_tour(self):
         self.start_pos_tour('PaymentScreenTour')
 
+    def test_correct_payment_tour(self):
+        customer_account = self.env['pos.payment.method'].create({'name': 'Customer Account', 'type': 'pay_later'})
+        alternate_bank = self.bank_payment_method.copy({'name': 'Alternate clearing'})
+        self.main_pos_config.payment_method_ids |= customer_account | alternate_bank
+        self.start_pos_tour('CorrectPaymentTour')
+        order = self.env['pos.order'].search([('config_id', '=', self.main_pos_config.id)], order='id desc', limit=1)
+        self.assertEqual(order.state, 'paid')
+        self.assertEqual(order.payment_ids.filtered(lambda payment: not payment.is_change).payment_method_id, self.bank_payment_method)
+
     def test_feedback_screen_tour(self):
         self.main_pos_config.write({
             'iface_tipproduct': True,

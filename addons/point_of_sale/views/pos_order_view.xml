@@ -153,6 +153,7 @@
                         </group>
                     </page>
                     <page string="Payments" name="payments">
+                        <button name="%(point_of_sale.action_pos_payment_correction)d" type="action" string="Correct Payment" context="{'default_order_id': id}" invisible="state != 'paid' or nb_print &gt; 0 or account_move"/>
                         <field name="payment_ids" colspan="4" nolabel="1" readonly="account_move or state == 'done' or nb_print > 0">
                             <list string="Payments" create="1" editable="bottom" open_form_view="True">
                                 <field name="currency_id" column_invisible="True" /> <!-- currency of the amount monetary column of this payments list -->
